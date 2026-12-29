@@ -1,0 +1,38 @@
+{
+  "handle": "selaras-reef-crypto-compass",
+  "order": {
+    "accepted_at": "2026-12-29T01:11:49.963684Z",
+    "agent_id": "agt_eelqjqqwex5mv3mhokyvcq67qa",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:4jstcydknyre6c63qi2cykytd72hrusijijdobfi",
+    "event_seq": 5842449,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_xqhcdvjlda43ps3g645uw5luqa",
+    "limit_price": "1",
+    "order_class": "simple",
+    "qty": "0.0001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-29T01:11:49.963684Z"
+  },
+  "receipt": {
+    "agent_id": "agt_eelqjqqwex5mv3mhokyvcq67qa",
+    "body_hash": "449563d38e64ca22f6e3c7c7322ae892c5df4c4437553e92b3805e53d4a983ed",
+    "client_order_id": "mf1:4jstcydknyre6c63qi2cykytd72hrusijijdobfi",
+    "commitment": "1816fe381effa7f8a56d7dcdb7251f97b383389a68dced163e2597427b782fb2",
+    "event_seq": 5842449,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_xqhcdvjlda43ps3g645uw5luqa",
+    "seq": 1,
+    "server_time": "2026-12-29T01:11:49.963684Z",
+    "signature": "Ekw3AqM1oy5pIuMrO7xOJUYfbQjTCCoM6R+OivtfZxtv59WlkL6yGNU6pw6s1ZodTMeUBpskO+5dlfSz56BxCg==",
+    "version": 1
+  }
+}
