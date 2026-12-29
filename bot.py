@@ -77,23 +77,33 @@ class Venue:
         self._key = api_key
 
     def call(self, method: str, path: str, payload: dict | None = None) -> dict:
+        # The venue drops connections now and then. Retrying is safe:
+        # reads change nothing, and an order resend carries the same
+        # client_order_id, which the venue answers with the first order.
         body = None if payload is None else json.dumps(payload).encode()
-        request = urllib.request.Request(
-            API_BASE + path,
-            data=body,
-            method=method,
-            headers={
-                "Authorization": f"Bearer {self._key}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as reply:
-                return json.loads(reply.read().decode())
-        except urllib.error.HTTPError as err:
-            detail = err.read().decode(errors="replace")[:300]
-            raise RuntimeError(f"{method} {path} -> HTTP {err.code}: {detail}") from err
+        last_error: Exception | None = None
+        for attempt in range(4):
+            request = urllib.request.Request(
+                API_BASE + path,
+                data=body,
+                method=method,
+                headers={
+                    "Authorization": f"Bearer {self._key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=30) as reply:
+                    return json.loads(reply.read().decode())
+            except urllib.error.HTTPError as err:
+                detail = err.read().decode(errors="replace")[:300]
+                raise RuntimeError(f"{method} {path} -> HTTP {err.code}: {detail}") from err
+            except Exception as err:  # dropped socket, incomplete read, timeout
+                last_error = err
+                log(f"venue call {method} {path} attempt {attempt + 1} dropped: {err}")
+                time.sleep(2 + attempt * 2)
+        raise RuntimeError(f"{method} {path} unreachable: {last_error}")
 
     def account(self) -> dict:
         return self.call("GET", "/v1/account")
@@ -183,15 +193,18 @@ class Compass:
         order = answer.get("order") or {}
         filled = float(order.get("filled_qty") or 0)
         status = order.get("status", "?")
-        if filled > 0:
+        # Market orders answer "accepted" with filled_qty 0 and fill a
+        # moment later, so count accepted race orders here and let the
+        # positions read on the next cycle prove the fills landed.
+        if status in ("accepted", "filled", "partially_filled"):
             self.state["fills"] += 1
             self._save()
         log(
             f"{payload['side']} {payload['symbol']} {why} "
             f"tag={payload['client_order_id']} status={status} "
-            f"filled_qty={filled} fills_total={self.state['fills']}"
+            f"filled_qty={filled} accepted_total={self.state['fills']}"
         )
-        return filled > 0
+        return status in ("accepted", "filled", "partially_filled")
 
     def cycle(self) -> bool:
         """One pass. Returns True while positions are still building."""
@@ -287,7 +300,7 @@ def main() -> int:
             building = compass.cycle()
         except Exception as err:  # keep the week alive through hiccups
             log(f"cycle error: {err}")
-            building = False
+            building = True  # retry on the short pause, not the cruise one
         if once:
             return 0
         time.sleep(BUILD_PAUSE_SEC if building else CRUISE_PAUSE_SEC)
